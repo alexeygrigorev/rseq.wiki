@@ -167,7 +167,7 @@ The result is `[Where, E is the energy, and, λ is wavelength]`
 
 Finally, there is the `oneOrMore` and `zeroOrMore` matchers (and their greedy counterparts `oneOrMoreGreedy` and `zeroOrMoreGreedy`). 
 
-For example, suppose, for some reason, you want to find consecutive sequences of `String`s with at least 3 characters. In  `[Where, E, is, the, energy, and, λ, is, the, wavelength]` that would be a subsequence `[E, is, the]` and `[and, λ, is]`. To do that, you defined a matcher
+For example, suppose, for some reason, you want to find consecutive sequences of `String`s with at least 3 characters. In  `[Where, E, is, the, energy, and, λ, is, the, wavelength]` that would be subsequences `[E, is, the]` and `[and, λ, is]`. To do that, you can define a matcher
 
     XMatcher<String> treeLettersOrLess = new XMatcher<String>() {
         @Override
@@ -176,7 +176,7 @@ For example, suppose, for some reason, you want to find consecutive sequences of
         }
     };
 
-And then use the `oneOrMore` modifier:
+And then use the `oneOrMore` modifier on this matcher:
 
     Pattern<String> pattern = Pattern.create(treeLettersOrLess.oneOrMore());
 
