@@ -135,9 +135,50 @@ The groups are accessed via the `getCapturedGroup` method on the `Match` class:
     assertEquals(Arrays.asList("wavelength"), match2.getCapturedGroup("DEF"));
 
 
-It is also possible to replace the matched subsequence with something else. Suppose, you have some knowledge base where you have some information about concepts like "energy" or "wavelength", and you want to have your text links to this base. 
+It is also possible to replace the matched subsequence with something else. Suppose, you have some knowledge base where you have some information about concepts like "energy" or "wavelength", and you want to have your text link to this base. 
 
 
+    final Map<String, String> db = new HashMap<String, String>();
+    db.put("energy", "https://en.wikipedia.org/wiki/Energy");
+    db.put("wavelength", "https://en.wikipedia.org/wiki/Wavelength");
+
+    List<String> replaced = pattern.replace(words, new MatchTransformer<String>() {
+        @Override
+        public List<String> transform(Match<String> match) {
+            List<String> result = new ArrayList<>(match.getMatchedSubsequence());
+            String link = db.get(match.getVariable("DEF"));
+            result.add("(see " + link + ")");
+            return result;
+        }
+    });
+
+The result is `[Where, E, is, the, energy, (see https://en.wikipedia.org/wiki/Energy), and, λ, is, wavelength, (see https://en.wikipedia.org/wiki/Wavelength)]`
+
+If you know that you want to replace the whole matched subsequence with just one element, you can use a shortcut version of the `replace` method - `replaceToOne`:
+
+    List<String> actual = pattern.replaceToOne(words, new Transformer<String>() {
+        @Override
+        public String transform(Match<String> match) {
+            return StringUtils.join(match.getMatchedSubsequence(), " ");
+        }
+    });
+
+The result is `[Where, E is the energy, and, λ is wavelength]`
+
+Finally, there is the `oneOrMore` and `zeroOrMore` matchers (and their greedy counterparts `oneOrMoreGreedy` and `zeroOrMoreGreedy`). 
+
+For example, suppose, for some reason, you want to find consecutive sequences of `String`s with at least 3 characters. In  `[Where, E, is, the, energy, and, λ, is, the, wavelength]` that would be a subsequence `[E, is, the]` and `[and, λ, is]`. To do that, you defined a matcher
+
+    XMatcher<String> treeLettersOrLess = new XMatcher<String>() {
+        @Override
+        public boolean match(String object) {
+            return object.length() <= 3;
+        }
+    };
+
+And then use the `oneOrMore` modifier:
+
+    Pattern<String> pattern = Pattern.create(treeLettersOrLess.oneOrMore());
 
 
 ### Beans: More Complex Example
@@ -152,6 +193,8 @@ Suppose you have a text, and you tokenized it and tagged the tokes with part-of-
         
         // constructor, getters, setters, hashCode, equals...
     }
+
+
 
 
 
