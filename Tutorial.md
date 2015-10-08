@@ -16,11 +16,13 @@ Basic classes:
 
 Suppose we have the following sequence of `String` objects: `[Where, E, is, the, energy, and, λ, is, the, wavelength]`
 
-    List<String> words = Arrays.asList("Where E is the energy and λ is the wavelength".split(" "));
+    List<String> words = 
+        Arrays.asList("Where E is the energy and λ is the wavelength".split(" "));
 
 Firstly, we would like to check if this list contain a subsequence `[E, is, the, energy]`. To check it, we create the following `Pattern`:
 
-    Pattern<String> pattern = Pattern.create(eq("E"), eq("is"), eq("the"), eq("energy"));
+    Pattern<String> pattern = 
+        Pattern.create(eq("E"), eq("is"), eq("the"), eq("energy"));
 
 Where `eq` is imported from `Matchers.eq` and returns a successful match when all the object of the subsequence is equal to the passed one. Now we run this pattern against our sequence of words: 
 
@@ -31,31 +33,38 @@ We expect the result to contain one match, so the size of `matches` is one.
 The `Match` contains some additional information about the match, e.g. what is the sub-sequence, and the indexes where the match starts and ends:
 
     Match<String> match = matches.get(0);
-    assertEquals(Arrays.asList("E", "is", "the", "energy"), match.getMatchedSubsequence());
+    assertEquals(Arrays.asList("E", "is", "the", "energy"), 
+                     match.getMatchedSubsequence());
     assertEquals(1, match.matchedFrom());
     assertEquals(1 + 4, match.matchedTo());
 
 Okay, now we also want to match the second part of the sentence with "λ" and "wavelength". One of the ways to do it can be using the `or` matcher:
 
-    Pattern.create(eq("E").or(eq("λ")), eq("is"), eq("the"), eq("energy").or(eq("wavelength")));
+    Pattern.create(eq("E").or(eq("λ")), eq("is"), eq("the"), 
+                   eq("energy").or(eq("wavelength")));
 
 Now we expect to have two matches:
 
     List<Match<String>> matches = pattern.find(words);
     assertEquals(2, matches.size());
 
-    assertEquals(Arrays.asList("E", "is", "the", "energy"), matches.get(0).getMatchedSubsequence());
-    assertEquals(Arrays.asList("λ", "is", "the", "wavelength"), matches.get(1).getMatchedSubsequence());
+    assertEquals(Arrays.asList("E", "is", "the", "energy"), 
+                    matches.get(0).getMatchedSubsequence());
+    assertEquals(Arrays.asList("λ", "is", "the", "wavelength"), 
+                    matches.get(1).getMatchedSubsequence());
 
 What if we have more than 2 mathematical identifiers to check, not just "E" and "λ"? For that we can use the `in` matcher. It can be used with collections or with arrays (and vararg arrays):
 
     List<String> ids = Arrays.asList("E", "λ", "p", "m", "c");
-    Pattern<String> pattern = Pattern.create(in(ids), eq("is"), eq("the"), in("energy", "wavelength"));
+    Pattern<String> pattern = 
+        Pattern.create(in(ids), eq("is"), eq("the"), 
+                       in("energy", "wavelength"));
 
 
 Now, suppose we have a slightly different sequence: `[Where, E, is, the, energy, and, λ, is, wavelength]`. The first subsequence is the same, but the second one does not have "the" before `wavelength`. To still be able to get the two subsequences, we can make the `the` matcher optional: 
 
-    Pattern.create(in(ids), eq("is"), eq("the").optional(), in("energy", "wavelength"));
+    Pattern.create(in(ids), eq("is"), eq("the").optional(), 
+                   in("energy", "wavelength"));
 
 It still returns two matches. 
 
@@ -75,7 +84,8 @@ In Java 8, you can use the syntax for lambdas:
 
 We can use this matcher in the same way as other matchers: 
 
-    Pattern.create(oneLetterRegexp, eq("is"), eq("the").optional(), in("energy", "wavelength"));
+    Pattern.create(oneLetterRegexp, eq("is"), eq("the").optional(), 
+                   in("energy", "wavelength"));
 
 Even better, with Java 8 you can pass lambdas directly to `Pattern.create`:
 
@@ -87,8 +97,10 @@ Now let's do something more useful: we will capture all identifiers and their de
 To capture a value of some matcher, we use the `captureAs` method of the `XMatcher` class (or, you can use `Matchers.capture`):
 
     XMatcher<String> anything = anything();
-    Pattern<String> pattern = Pattern.create(oneLetterRegexp.captureAs("ID"), eq("is"), eq("the").optional(),
-        anything.captureAs("DEF"));
+    Pattern<String> pattern = 
+        Pattern.create(oneLetterRegexp.captureAs("ID"), eq("is"), 
+                       eq("the").optional(),
+                       anything.captureAs("DEF"));
 
 Here we capture the matched value for `oneLetterRegexp` and put it into a variable `ID`, and capture values for `anything` into `DEF`. We can use this `Pattern` as previously, by applying the `find` method to some sequence:
 
@@ -139,7 +151,7 @@ Suppose you have a text, and you tokenized it and tagged the tokes with part-of-
         private String pos;
         
         // constructor, getters, setters, hashCode, equals...
-   }
+    }
 
 
 
