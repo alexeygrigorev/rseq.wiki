@@ -9,7 +9,7 @@ Basic classes:
     - `and` and `or` for combining several matchers 
     - and others, see the `Matchers` class for a complete list
 - `Pattern` combines several matchers 
-- `Match` is ...
+- `Match` represents a successful match of some subsequence against the provided `Pattern`
 
 
 ### Simple Example
@@ -18,11 +18,11 @@ Suppose we have the following sequence of `String` objects: `[Where, E, is, the,
 
     List<String> words = Arrays.asList("Where E is the energy and λ is the wavelength".split(" "));
 
-Firstly, we would like to check if this list contain a sublist `[E, is, the, energy]`. To check it, we create the following `Pattern`:
+Firstly, we would like to check if this list contain a subsequence `[E, is, the, energy]`. To check it, we create the following `Pattern`:
 
     Pattern<String> pattern = Pattern.create(eq("E"), eq("is"), eq("the"), eq("energy"));
 
-Where `eq` is imported from `Matchers.eq` and returns a successful match when some object in the sequence is equal to the passed one. Now we run this pattern against our sequence of words: 
+Where `eq` is imported from `Matchers.eq` and returns a successful match when all the object of the subsequence is equal to the passed one. Now we run this pattern against our sequence of words: 
 
     List<Match<String>> matches = pattern.find(words);
 
@@ -35,7 +35,7 @@ The `Match` contains some additional information about the match, e.g. what is t
     assertEquals(1, match.matchedFrom());
     assertEquals(1 + 4, match.matchedTo());
 
-Okay, now we also want to match the second part of the sentence with `λ` and `wavelength`. One of the ways to do it can be using the `or` matcher:
+Okay, now we also want to match the second part of the sentence with "λ" and "wavelength". One of the ways to do it can be using the `or` matcher:
 
     Pattern.create(eq("E").or(eq("λ")), eq("is"), eq("the"), eq("energy").or(eq("wavelength")));
 
@@ -47,21 +47,19 @@ Now we expect to have two matches:
     assertEquals(Arrays.asList("E", "is", "the", "energy"), matches.get(0).getMatchedSubsequence());
     assertEquals(Arrays.asList("λ", "is", "the", "wavelength"), matches.get(1).getMatchedSubsequence());
 
-What if we have more than 2 mathematical identifiers to check, not just `E` and `λ`? For that we can use the `in` matcher. It can be used with collections or with arrays:
+What if we have more than 2 mathematical identifiers to check, not just "E" and "λ"? For that we can use the `in` matcher. It can be used with collections or with arrays (and vararg arrays):
 
     List<String> ids = Arrays.asList("E", "λ", "p", "m", "c");
     Pattern<String> pattern = Pattern.create(in(ids), eq("is"), eq("the"), in("energy", "wavelength"));
 
 
-Now, suppose we have a slightly different sequence: `[Where, E, is, the, energy, and, λ, is, wavelength]`. The first subsequence is the same, but the second one does not have `the` before `wavelength`. To still be able to get the two subsequences, we can make the `the` matcher optional: 
+Now, suppose we have a slightly different sequence: `[Where, E, is, the, energy, and, λ, is, wavelength]`. The first subsequence is the same, but the second one does not have "the" before `wavelength`. To still be able to get the two subsequences, we can make the `the` matcher optional: 
 
     Pattern.create(in(ids), eq("is"), eq("the").optional(), in("energy", "wavelength"));
 
 It still returns two matches. 
 
-We can create matchers ourselves, and to do it, we need to implement the `Matcher` interface, or to extend the `XMatcher` class. The second option is better because it will provide fluent syntax for `or`, `and`, `optional` and other matchers. 
-
-Suppose, we want to create a matcher that tests all `String` objects against a regular expression `.` (i.e. it matches with all one-character strings):
+We can create matchers ourselves, and to do it, we need to implement the `Matcher` interface, or to extend the `XMatcher` class. The second option is better because it will provide the fluent syntax for `or`, `and`, `optional` and other matchers. If we want to create a matcher that tests all `String` objects against a regular expression `.` (i.e. it matches with all one-character strings), we can do the following:
 
     XMatcher<String> oneLetterRegexp = new XMatcher<String>() {
         @Override
@@ -70,7 +68,7 @@ Suppose, we want to create a matcher that tests all `String` objects against a r
         }
     };
 
-If you're using Java 8, you can use the syntax for lambdas:
+In Java 8, you can use the syntax for lambdas:
 
     Matcher<String> oneLetterRegexp = o -> o.matches(".");
 
@@ -79,7 +77,7 @@ We can use this matcher in the same way as other matchers:
 
     Pattern.create(oneLetterRegexp, eq("is"), eq("the").optional(), in("energy", "wavelength"));
 
-With Java 8 you can pass lambdas directly to `Pattern.create`:
+Even better, with Java 8 you can pass lambdas directly to `Pattern.create`:
 
     Pattern.create(o -> o.matches("."), eq("is"), eq("the"), eq("energy"));
 
@@ -106,15 +104,42 @@ Here we capture the matched value for `oneLetterRegexp` and put it into a variab
     assertEquals("wavelength", match2.getVariable("DEF"));
 
 
-What if we want to capture 
+What if we want to capture a subsequence? For example, the definition may or may not contain the article "the", and we want to keep the article as well for cases where the article is present. To do it, we can use the `group` matcher:
+
+    XMatcher<String> anything = anything();
+    Pattern<String> pattern = Pattern.create(
+            oneLetterRegexp.captureAs("ID"), eq("is"), 
+            group(eq("the").optional(), anything).captureAs("DEF"));
+    List<Match<String>> matches = pattern.find(words);
+
+The groups are accessed via the `getCapturedGroup` method on the `Match` class:
+
+    Match<String> match1 = matches.get(0);
+    assertEquals("E", match1.getVariable("ID"));
+    assertEquals(Arrays.asList("the", "energy"), match1.getCapturedGroup("DEF"));
+
+    Match<String> match2 = matches.get(1);
+    assertEquals("λ", match2.getVariable("ID"));
+    assertEquals(Arrays.asList("wavelength"), match2.getCapturedGroup("DEF"));
+
+
+It is also possible to replace the matched subsequence with something else. Suppose, you have some knowledge base where you have some information about concepts like "energy" or "wavelength", and you want to have your text links to this base. 
+
+
 
 
 ### Beans: More Complex Example
 
-The example above is quite simple: it applies **rseq** to `String` sequences, and all this can be done with regular expressions. But **rseq** can do more complex things: it can be applied to a sequence of any class, not just strings. It can be `Integer`s, `Byte`s or any other Java classes, including user-defined classes. If your classes follow the Java bean convention (i.e. they use getters), there's a helper class `BeanMatchers` that simplifies the process of building `Matcher`s.
+The example above is quite simple: it applies **rseq** to `String` sequences, and all this can possibly be done with usual regular expressions. But **rseq** can do more complex things: it can be applied to a sequence of any class, not just strings. It can be `Integer`s, `Byte`s or any other Java classes, including user-defined classes. 
 
+Suppose you have a text, and you tokenized it and tagged the tokes with part-of-speech tags (e.g. with [Standford Core NLP](http://nlp.stanford.edu/software/corenlp.shtml)). You store the results in a [`Word` class](https://github.com/alexeygrigorev/rseq/blob/master/src/test/java/com/alexeygrigorev/rseq/Word.java):
 
-Suppose you have a sequence of tokens (obtained e.g. with [Standford Core NLP](http://nlp.stanford.edu/software/corenlp.shtml)) 
+    public class Word {
+        private String token;
+        private String pos;
+        
+        // constructor, getters, setters, hashCode, equals...
+   }
 
 
 
