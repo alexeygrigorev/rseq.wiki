@@ -1,6 +1,8 @@
 ## **rseq**: Sequence pattern matching made easier
 
-**rseq** is a Java library that allows to capture patterns in sequences (i.e. lists). It is especially useful in NLP applications. 
+**rseq** is a Java library that allows to capture patterns in sequences (i.e. lists). It is especially useful in NLP applications. This tutorial introduces this library. 
+
+If you'd rather see the code first, you can go have a look at [the tests](https://github.com/alexeygrigorev/rseq/blob/master/src/test/java/com/alexeygrigorev/rseq/CaseForWikiTest.java) for this tutorial, and come back for the explanation later. 
 
 Basic classes: 
 
@@ -195,7 +197,7 @@ Suppose you have a text, and you tokenized it and annotated the tokes with part-
         // constructor, getters, setters, hashCode, equals...
     }
 
-Now suppose we have a sentence "where U is the internal energy, T is the absolute temperature, and S is the entropy." (taken from [wiki](https://en.wikipedia.org/wiki/Thermodynamic_free_energy)), which after [annotating](http://nlp.stanford.edu:8080/parser/index.jsp) becomes the following sequence: 
+Now suppose we have a sentence "where U is the internal energy, T is the absolute temperature, and S is the entropy." (taken from [wiki](https://en.wikipedia.org/wiki/Thermodynamic_free_energy)), which after [annotating](http://nlp.stanford.edu:8080/parser/index.jsp) becomes 
 
 `where/WRB U/NNP is/VBZ the/DT internal/JJ energy/NN ,/, T/NNP is/VBZ the/DT absolute/JJ temperature/NN ,/, and/CC S/NNP is/VBZ the/DT entropy/NN ./. ` 
 
