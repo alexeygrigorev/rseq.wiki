@@ -142,7 +142,7 @@ It is also possible to replace the matched subsequence with something else. Supp
     db.put("energy", "https://en.wikipedia.org/wiki/Energy");
     db.put("wavelength", "https://en.wikipedia.org/wiki/Wavelength");
 
-    List<String> replaced = pattern.replace(words, new MatchTransformer<String>() {
+    List<String> replaced = pattern.replace(words, new TransformerToList<String>() {
         @Override
         public List<String> transform(Match<String> match) {
             List<String> result = new ArrayList<>(match.getMatchedSubsequence());
@@ -156,7 +156,8 @@ The result is `[Where, E, is, the, energy, (see https://en.wikipedia.org/wiki/En
 
 If you know that you want to replace the whole matched subsequence with just one element, you can use a shortcut version of the `replace` method - `replaceToOne`:
 
-    List<String> actual = pattern.replaceToOne(words, new Transformer<String>() {
+    List<String> actual = pattern.replaceToOne(words, 
+                                  new TransformerToElement<String>() {
         @Override
         public String transform(Match<String> match) {
             return StringUtils.join(match.getMatchedSubsequence(), " ");
@@ -185,7 +186,7 @@ And then use the `oneOrMore` modifier on this matcher:
 
 The example above is quite simple: it applies **rseq** to `String` sequences, and all this can possibly be done with usual regular expressions. But **rseq** can do more complex things: it can be applied to a sequence of any class, not just strings. It can be `Integer`s, `Byte`s or any other Java classes, including user-defined classes. 
 
-Suppose you have a text, and you tokenized it and tagged the tokes with part-of-speech tags (e.g. with [Standford Core NLP](http://nlp.stanford.edu/software/corenlp.shtml)). You store the results in a [`Word` class](https://github.com/alexeygrigorev/rseq/blob/master/src/test/java/com/alexeygrigorev/rseq/Word.java):
+Suppose you have a text, and you tokenized it and annotated the tokes with part-of-speech tags (e.g. with [Standford Core NLP](http://nlp.stanford.edu/software/corenlp.shtml)). You store the results in a [`Word` class](https://github.com/alexeygrigorev/rseq/blob/master/src/test/java/com/alexeygrigorev/rseq/Word.java):
 
     public class Word {
         private String token;
@@ -194,11 +195,56 @@ Suppose you have a text, and you tokenized it and tagged the tokes with part-of-
         // constructor, getters, setters, hashCode, equals...
     }
 
+Now suppose we have a sentence "where U is the internal energy, T is the absolute temperature, and S is the entropy." (taken from [wiki](https://en.wikipedia.org/wiki/Thermodynamic_free_energy)), which after [annotating](http://nlp.stanford.edu:8080/parser/index.jsp) becomes the following sequence: 
+
+`where/WRB U/NNP is/VBZ the/DT internal/JJ energy/NN ,/, T/NNP is/VBZ the/DT absolute/JJ temperature/NN ,/, and/CC S/NNP is/VBZ the/DT entropy/NN ./. ` 
+
+In that sequence we are interested in definitions of identifiers `U`, `T` and `S`. We note that all the identifiers are one-character strings, and all the definitions begin with `the`, then there could be an adjective and a noun. So we can create the following pattern to capture it: 
+
+    Pattern<Word> pattern = Pattern.create(id.captureAs("ID"), is, 
+            group(the, adjective.optional(), noun).captureAs("DEF"));
+
+We can use the Java 8 anonymous functions to declare these matchers: 
+
+    XMatcher<Word> id = x(w -> w.getToken().length() == 1);
+    XMatcher<Word> is = x(w -> "is".equals(w.getToken()));
+    XMatcher<Word> the = x(w -> "the".equals(w.getToken()));
+    XMatcher<Word> adjective = x(w -> "JJ".equals(w.getPos()));
+    XMatcher<Word> noun = x(w -> "NN".equals(w.getPos()));
+
+Note the use of the `Matchers.x` method: it wraps a user-defined matcher (the implementation of the `Matcher` interface) to an `XMatcher`. This way you can both have a nice and not cumbersome way of defining Matchers and have access to the fluent interface methods like `or`, `optional`, etc.
+
+We expect 3 matches:
+
+    List<Match<Word>> result = pattern.find(words);
+    assertEquals(3, result.size());
+
+    Match<Word> match1 = result.get(0);
+    assertEquals("U", match1.getVariable("ID").getToken());
+    assertEquals(words("the/DT internal/JJ energy/NN"), 
+                                match1.getCapturedGroup("DEF"));
+
+    Match<Word> match2 = result.get(1);
+    assertEquals("T", match2.getVariable("ID").getToken());
+    assertEquals(words("the/DT absolute/JJ temperature/NN"), 
+                                match2.getCapturedGroup("DEF"));
+
+    Match<Word> match3 = result.get(2);
+    assertEquals("S", match3.getVariable("ID").getToken());
+    assertEquals(words("the/DT entropy/NN"), 
+                                match3.getCapturedGroup("DEF"));
 
 
+Here `words` is a function that converts the string representation to a `List` of `Word` objects. 
 
+If your Java objects follow the Java Beans naming convention (at least they should have the getters), then you can use the `BeanMatchers` class that can use reflection to access your objects' properties.  
 
+For example, the same matchers as above could be created as 
 
+    XMatcher<Word> id = BeanMatchers.regex(Word.class, "token", ".");
+    XMatcher<Word> is = BeanMatchers.eq(Word.class, "token", "is");
+    XMatcher<Word> the = BeanMatchers.eq(Word.class, "token", "the");
+    XMatcher<Word> adjective = BeanMatchers.eq(Word.class, "pos", "JJ");
+    XMatcher<Word> noun = BeanMatchers.eq(Word.class, "pos", "NN");
 
-
-    
+This way can be useful if you don't use Java 8 and can't use anonymous functions. 
