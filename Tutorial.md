@@ -13,6 +13,15 @@ Basic classes:
 - `Pattern` combines several matchers 
 - `Match` represents a successful match of some subsequence against the provided `Pattern`
 
+To get started, add a dependency to **rseq** to your pom:
+
+
+    <dependency>
+      <groupId>com.alexeygrigorev</groupId>
+      <artifactId>rseq</artifactId>
+      <version>0.0.1</version>
+    </dependency>
+
 
 ### Simple Example
 
